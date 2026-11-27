@@ -39,15 +39,25 @@ def hermite_path(points, tangents, n_per_seg=60, tangent_scale=1.0):
     """
     P = np.asarray(points, float)
     T = np.asarray(tangents, float)
+    # safeguard so that an input like (1, 1) or (2, 0) still gives speed 
+    # exactly L, rather than sqrt of 2 or 2L, etc.
     T = T / np.linalg.norm(T, axis=1, keepdims=True)
     out = []
+    # u is the how far along this segment number, from 0
+    # at the segment's start point to 1 at its end point;
+    # makes n_per_seg evenly spaced values of u from 0 
+    # up to but not including 1
     u = np.linspace(0.0, 1.0, n_per_seg, endpoint=False)
+
+    # the 4 weights of hermite path
     h00 = 2 * u**3 - 3 * u**2 + 1
     h10 = u**3 - 2 * u**2 + u
     h01 = -2 * u**3 + 3 * u**2
     h11 = u**3 - u**2
+    
     for i in range(len(P) - 1):
         p0, p1 = P[i], P[i + 1]
+        # speed
         L = np.linalg.norm(p1 - p0) * tangent_scale
         m0, m1 = T[i] * L, T[i + 1] * L
         seg = (h00[:, None] * p0 + h10[:, None] * m0 + h01[:, None] * p1 + h11[:, None] * m1)
