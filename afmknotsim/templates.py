@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+
+from .geometry import hermite_path, polyline_length
+
+
+class TemplateError(RuntimeError):
+    pass
+
+
+def twist_region(
+    n,
+    rng,
+    pitch_median=10.0,
+    pitch_sigma=0.45,
+    pitch_jitter=0.3,
+    angle_range=(55.0, 115.0),
+    asym_range=(0.55, 1.0),
+    pitch_scale=1.0,
+    dx=0.1,
+):
+    """Two interwound strands along the x axis that cross each other n times.
+
+    S1 follows y = +a1 cos(phi(x)) and S2 follows y = -a2 cos(phi(x)), for x
+    from 0 to W. The strands cross where cos(phi) = 0. The phase phi is a
+    PCHIP curve through phi(x_k) = k*pi, where x_0 = 0 and x_k is the sum of
+    the first k spacings. So phi rises from 0 to n*pi and never decreases,
+    which gives exactly n crossings, one between each pair of consecutive
+    x_k. All lengths are in nm.
+
+    Parameters
+    ----------
+    n : int
+        Number of crossings, at least 1.
+    rng : numpy.random.Generator
+        Source of all random draws.
+    pitch_median : float
+        Median spacing between consecutive x_k over many molecules.
+    pitch_sigma : float
+        Log-normal spread of the typical spacing from molecule to molecule.
+    pitch_jitter : float
+        Log-normal spread of the individual spacings around that typical
+        value within one region. Every spacing is clipped to [2.5, 80].
+    angle_range : (float, float)
+        Range in degrees for the crossing angle. One angle is drawn per region
+        and, together with the mean spacing, sets the larger amplitude
+        (minimum 1.2).
+    asym_range : (float, float)
+        The smaller amplitude is this fraction of the larger one. A coin flip
+        decides which strand gets the smaller amplitude.
+    pitch_scale : float
+        Multiplies ``pitch_median``. Templates lower it to make a region
+        shorter when a closing arc cannot fit.
+    dx : float
+        Step in x between sample points. The point x = W is always included.
+
+    Returns
+    -------
+    dict with keys
+        ``S1``, ``S2`` : (m, 2) arrays of (x, y) points, open curves sampled
+            at the same x values. S1 starts at (0, +a1) (top-left), S2 at
+            (0, -a2) (bottom-left). Both are horizontal at x = 0 and x = W.
+        ``W`` : length of the region along x (the sum of the spacings).
+        ``a1``, ``a2`` : amplitudes of S1 and S2.
+        ``spacings`` : the n clipped spacings between consecutive x_k. These
+            are not the distances between crossings. Each crossing lies
+            between two x_k, so measure crossing distances on the curves.
+        ``y1_right``, ``y2_right`` : y of S1 and S2 at x = W. For odd ``n``
+            the strands have swapped sides (S1 ends at -a1); for even ``n``
+            they end on the side where they started.
+
+    Raises
+    ------
+    TemplateError
+        If ``n`` is 0.
+    """
+    if n == 0:
+        raise TemplateError("twist region needs n >= 1")
+    base = pitch_scale * pitch_median * np.exp(pitch_sigma * rng.standard_normal())
+    sp = base * np.exp(pitch_jitter * rng.standard_normal(n))
+    sp = np.clip(sp, 2.5, 80.0)
+    xk = np.concatenate([[0.0], np.cumsum(sp)])
+    W = float(xk[-1])
+    phi = PchipInterpolator(xk, np.pi * np.arange(n + 1))
+    theta = np.deg2rad(rng.uniform(*angle_range))
+    a1 = max(1.2, float(np.mean(sp)) * np.tan(theta / 2) / np.pi)
+    a2 = a1 * rng.uniform(*asym_range)
+    if rng.random() < 0.5:
+        a1, a2 = a2, a1
+    x = np.arange(0.0, W + 1e-9, dx)
+    if x[-1] < W:
+        x = np.append(x, W)
+    c = np.cos(phi(x))
+    S1 = np.column_stack([x, a1 * c])
+    S2 = np.column_stack([x, -a2 * c])
+    return dict(
+        S1=S1,
+        S2=S2,
+        W=W,
+        a1=a1,
+        a2=a2,
+        spacings=sp,
+        y1_right=float(S1[-1, 1]),
+        y2_right=float(S2[-1, 1]),
+    )
