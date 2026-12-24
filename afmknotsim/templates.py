@@ -216,3 +216,13 @@ def assemble(pieces, tol=1e-6):
         C = np.vstack(chain)[:-1]
         comps.append(C)
     return comps
+
+
+def circle(lengths, rng, **_):
+    L = lengths[0]
+    t = np.linspace(0, 2 * np.pi, 4000, endpoint=False)
+    ecc = rng.uniform(0.6, 1.0)
+    r = L / (2 * np.pi)
+    P = np.column_stack([r * np.cos(t), r * ecc * np.sin(t)])
+    P *= L / polyline_length(P)
+    return [P], 0
