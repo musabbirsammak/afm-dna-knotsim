@@ -123,3 +123,23 @@ def _bisect_scale(build, target, lo, hi, iters=40):
         else:
             hi = mid
     return build(0.5 * (lo + hi))
+
+
+def outer_arc(p_right, p_left, side, W, a_max, target, rng):
+    """Arc from right strand end (heading +x) around one side to left end (arriving +x)."""
+    asp = rng.uniform(0.6, 1.6)          # height / half-width aspect
+    skew = rng.uniform(-0.25, 0.25)      # apex shifted left/right
+    rr = rng.uniform(0.7, 1.3)           # right vs left bulge
+    yR, yL = p_right[1], p_left[1]
+
+    def build(s):
+        H = a_max + 3.0 + s * asp
+        R1 = 2.0 + s * 0.5 * rr
+        R2 = 2.0 + s * 0.5 / rr
+        apex_x = W / 2 + skew * (W + s)
+        pts = [p_right, (W + R1, yR + side * 0.5 * (H - side * yR)),
+               (apex_x, side * H), (-R2, yL + side * 0.5 * (H - side * yL)), p_left]
+        tan = [(1, 0), (0, side), (-1, 0), (0, -side), (1, 0)]
+        return hermite_path(pts, tan, n_per_seg=200)
+
+    return _bisect_scale(build, target, 0.0, 200.0)
