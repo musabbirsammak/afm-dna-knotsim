@@ -260,3 +260,27 @@ def torus2(lengths, rng, n, pitch_median=10.0, pitch_sigma=0.45, **_):
             comps.sort(key=lambda C: -C[:, 1].max())
         return comps, n
     raise TemplateError("torus template infeasible for requested lengths")
+
+
+def twist_knot(lengths, rng, k, pitch_median=10.0, pitch_sigma=0.45, **_):
+    """Twist knot with k half-twists and a clasp (k+2 crossings)."""
+    L = lengths[0]
+    for _attempt in range(25):
+        tr = twist_region(k, rng, pitch_median, pitch_sigma)
+        S1, S2 = tr["S1"], tr["S2"]
+        amax = max(tr["a1"], tr["a2"])
+        lS = polyline_length(S1, False) + polyline_length(S2, False)
+        rest = L - lS
+        fb = rng.uniform(0.25, 0.45)
+        try:
+            bulb = end_bulb(S1[0], S2[0], -1, amax, fb * rest, rng)
+        except TemplateError:
+            continue
+        top_r, bot_r = (S1[-1], S2[-1]) if S1[-1, 1] > S2[-1, 1] else (S2[-1], S1[-1])
+        btop, bbot, bxmin = bulb[:, 1].max(), bulb[:, 1].min(), bulb[:, 0].min()
+        try:
+            arc = clasp_arc(top_r, bot_r, tr["W"], btop, bbot, bxmin, rest - polyline_length(bulb, False), rng)
+        except TemplateError:
+            continue
+        return assemble([S1, S2, bulb, arc]), k + 2
+    raise TemplateError("twist-knot template infeasible")
