@@ -184,3 +184,35 @@ def clasp_arc(p_top, p_bot, W, bulb_top, bulb_bot, bulb_xmin, target, rng):
         return hermite_path(pts, tan, n_per_seg=200)
 
     return _bisect_scale(build, target, 0.0, 400.0)
+
+
+def assemble(pieces, tol=1e-6):
+    """Chain open pieces into closed components by matching end points."""
+    pieces = [np.asarray(p, float) for p in pieces]
+    used = [False] * len(pieces)
+    comps = []
+    while not all(used):
+        i = used.index(False)
+        used[i] = True
+        chain = [pieces[i]]
+        start = pieces[i][0]
+        end = pieces[i][-1]
+        while np.linalg.norm(end - start) > tol:
+            found = False
+            for j, p in enumerate(pieces):
+                if used[j]:
+                    continue
+                if np.linalg.norm(p[0] - end) < tol:
+                    chain.append(p[1:]); end = p[-1]
+                elif np.linalg.norm(p[-1] - end) < tol:
+                    chain.append(p[::-1][1:]); end = p[0]
+                else:
+                    continue
+                used[j] = True
+                found = True
+                break
+            if not found:
+                raise TemplateError("pieces do not close")
+        C = np.vstack(chain)[:-1]
+        comps.append(C)
+    return comps
