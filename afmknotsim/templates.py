@@ -163,3 +163,24 @@ def end_bulb(p_top, p_bot, end, a_max, target, rng):
         return hermite_path(pts, tan, n_per_seg=200)
 
     return _bisect_scale(build, target, 0.0, 400.0)
+
+
+def clasp_arc(p_top, p_bot, W, bulb_top, bulb_bot, bulb_xmin, target, rng):
+    """Closing arc of a twist knot: from the right strand ends, around the top,
+    down through the left end bulb (2 clasp crossings), around the bottom, back."""
+    u = rng.uniform(0.35, 0.65)
+    xd = bulb_xmin * u                     # descent line inside the bulb
+    asp_t, asp_b = rng.uniform(0.6, 1.4, size=2)
+
+    def build(s):
+        Yt = bulb_top + 4.0 + s * asp_t
+        Yb = bulb_bot - 4.0 - s * asp_b
+        R = 3.0 + 0.4 * s
+        Rc = 0.5 * (Yt - bulb_top)
+        pts = [p_top, (W + R, 0.5 * (p_top[1] + Yt)), (0.5 * (W + xd), Yt),
+               (xd, Yt - Rc), (xd, Yb + 0.5 * (bulb_bot - Yb)), (0.5 * (W + xd), Yb),
+               (W + R, 0.5 * (p_bot[1] + Yb)), p_bot]
+        tan = [(1, 0), (0, 1), (-1, 0), (0, -1), (0, -1), (1, 0), (0, 1), (-1, 0)]
+        return hermite_path(pts, tan, n_per_seg=200)
+
+    return _bisect_scale(build, target, 0.0, 400.0)
