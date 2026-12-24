@@ -143,3 +143,23 @@ def outer_arc(p_right, p_left, side, W, a_max, target, rng):
         return hermite_path(pts, tan, n_per_seg=200)
 
     return _bisect_scale(build, target, 0.0, 200.0)
+
+
+def end_bulb(p_top, p_bot, end, a_max, target, rng):
+    """Loop joining the two strand ends at one end of the region.
+
+    end = -1 for the left end (bulb extends to -x), +1 for the right end.
+    Returns curve from p_top to p_bot.
+    """
+    asp = rng.uniform(0.5, 1.5)
+
+    def build(s):
+        Lx = 3.0 + s
+        B = 1.0 + s * 0.5 * asp
+        x0 = p_top[0]
+        pts = [p_top, (x0 + end * Lx / 2, p_top[1] + B), (x0 + end * Lx, 0.5 * (p_top[1] + p_bot[1])),
+               (x0 + end * Lx / 2, p_bot[1] - B), p_bot]
+        tan = [(end, 0), (end, 0), (0, -1), (-end, 0), (-end, 0)]
+        return hermite_path(pts, tan, n_per_seg=200)
+
+    return _bisect_scale(build, target, 0.0, 400.0)
