@@ -105,3 +105,21 @@ def twist_region(
         y1_right=float(S1[-1, 1]),
         y2_right=float(S2[-1, 1]),
     )
+
+
+def _bisect_scale(build, target, lo, hi, iters=40):
+    """Find s in [lo, hi] with polyline_length(build(s)) ~= target."""
+    f_lo = polyline_length(build(lo), closed=False)
+    if f_lo > target:
+        raise TemplateError(f"target arc length {target:.1f} below minimum {f_lo:.1f}")
+    while polyline_length(build(hi), closed=False) < target:
+        hi *= 2
+        if hi > 1e5:
+            raise TemplateError("arc length bisection diverged")
+    for _ in range(iters):
+        mid = 0.5 * (lo + hi)
+        if polyline_length(build(mid), closed=False) < target:
+            lo = mid
+        else:
+            hi = mid
+    return build(0.5 * (lo + hi))
