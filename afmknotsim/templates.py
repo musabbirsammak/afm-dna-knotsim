@@ -226,3 +226,37 @@ def circle(lengths, rng, **_):
     P = np.column_stack([r * np.cos(t), r * ecc * np.sin(t)])
     P *= L / polyline_length(P)
     return [P], 0
+
+
+def torus2(lengths, rng, n, pitch_median=10.0, pitch_sigma=0.45, **_):
+    """T(2, n): twist region closed by an arc above and an arc below.
+
+    n odd -> knot (lengths = [L]); n even -> 2-component link (lengths = [L1, L2],
+    L1 = top-arc component, L2 = bottom-arc component).
+    """
+    scale = 1.0
+    for _attempt in range(25):
+        tr = twist_region(n, rng, pitch_median, pitch_sigma, pitch_scale=scale)
+        S1, S2 = tr["S1"], tr["S2"]
+        amax = max(tr["a1"], tr["a2"])
+        top_r, bot_r = (S1[-1], S2[-1]) if S1[-1, 1] > S2[-1, 1] else (S2[-1], S1[-1])
+        lS1, lS2 = polyline_length(S1, False), polyline_length(S2, False)
+        if n % 2 == 1:
+            rest = lengths[0] - lS1 - lS2
+            f = rng.uniform(0.3, 0.7)
+            t_top, t_bot = f * rest, (1 - f) * rest
+        else:
+            # top arc closes S1 (S1 ends top-right for even n), bottom closes S2
+            t_top, t_bot = lengths[0] - lS1, lengths[1] - lS2
+        try:
+            top = outer_arc(top_r, S1[0], +1, tr["W"], amax, t_top, rng)
+            bot = outer_arc(bot_r, S2[0], -1, tr["W"], amax, t_bot, rng)
+        except TemplateError:
+            scale *= 0.85
+            continue
+        comps = assemble([S1, S2, top, bot])
+        if n % 2 == 0:
+            # order components as [top-arc component, bottom-arc component]
+            comps.sort(key=lambda C: -C[:, 1].max())
+        return comps, n
+    raise TemplateError("torus template infeasible for requested lengths")
