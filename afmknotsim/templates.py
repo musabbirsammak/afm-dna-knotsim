@@ -284,3 +284,25 @@ def twist_knot(lengths, rng, k, pitch_median=10.0, pitch_sigma=0.45, **_):
             continue
         return assemble([S1, S2, bulb, arc]), k + 2
     raise TemplateError("twist-knot template infeasible")
+
+
+def plectoneme(lengths, rng, n, pitch_median=10.0, pitch_sigma=0.45, **_):
+    """Supercoiled unknot: twist region with an end loop at each end."""
+    L = lengths[0]
+    for _attempt in range(25):
+        tr = twist_region(n, rng, pitch_median * 1.5, pitch_sigma)
+        S1, S2 = tr["S1"], tr["S2"]
+        amax = max(tr["a1"], tr["a2"])
+        rest = L - polyline_length(S1, False) - polyline_length(S2, False)
+        f = rng.uniform(0.3, 0.7)
+        top_r, bot_r = (S1[-1], S2[-1]) if S1[-1, 1] > S2[-1, 1] else (S2[-1], S1[-1])
+        try:
+            left = end_bulb(S1[0], S2[0], -1, amax, f * rest, rng)
+            right = end_bulb(top_r, bot_r, +1, amax, (1 - f) * rest, rng)
+        except TemplateError:
+            continue
+        return assemble([S1, S2, left, right]), n
+    raise TemplateError("plectoneme template infeasible")
+
+
+TEMPLATES = {"circle": circle, "torus2": torus2, "twist_knot": twist_knot, "plectoneme": plectoneme}
