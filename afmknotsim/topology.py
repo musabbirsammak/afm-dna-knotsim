@@ -207,3 +207,18 @@ def linking_number(crossings, a=0, b=1):
 
 def writhe(crossings):
     return int(sum(c["sign"] for c in crossings))
+
+
+def identify(crossings, comp_lengths, knots_table):
+    """Return the catalogue name whose invariants match, or None."""
+    n_comp = len(comp_lengths)
+    if n_comp == 1:
+        delta = alexander_polynomial(crossings, comp_lengths[0], 0)
+        hits = [k for k, v in knots_table.items() if v.n_components == 1 and tuple(v.alexander) == delta]
+        return hits, {"alexander": delta}
+    lk = linking_number(crossings, 0, 1)
+    comps = [alexander_polynomial(crossings, comp_lengths[i], i) for i in range(n_comp)]
+    hits = [k for k, v in knots_table.items()
+            if v.n_components == n_comp and abs(v.linking) == abs(lk)
+            and all(tuple(cp) == (1,) for cp in comps)]
+    return hits, {"linking_number": lk, "component_alexander": comps}
