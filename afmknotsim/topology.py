@@ -138,3 +138,59 @@ def zcode_from_assignment(components, crossings, over_tags, half_window_max=12.0
             m = np.abs(d) <= w
             zs[c][m] = sign
     return zs
+
+
+def alexander_polynomial(crossings, comp_length, comp=0):
+    """Alexander polynomial of one component (ignoring other components).
+
+    ``crossings`` must have "over"/"under" records with "comp" and "s", and a
+    "sign". Returns a tuple of integer coefficients, normalised so that the
+    polynomial has a non-zero constant term and Delta(1) = +1.
+    """
+    cr = [c for c in crossings if c["over"]["comp"] == comp and c["under"]["comp"] == comp]
+    n = len(cr)
+    if n <= 1:
+        return (1,)
+    L = comp_length
+    under_s = np.array([c["under"]["s"] for c in cr])
+    order = np.argsort(under_s)
+    us = under_s[order]
+    rank = np.empty(n, int)
+    rank[order] = np.arange(n)
+
+    def arc_of(s):
+        # arc k runs from us[k] to us[k+1]
+        k = np.searchsorted(us, s % L, side="right") - 1
+        return int(k % n)
+
+    N = 1
+    while N < 2 * n + 2:
+        N *= 2
+    roots = np.exp(2j * np.pi * np.arange(N) / N)
+    vals = np.empty(N, complex)
+    rows = []
+    for i, c in enumerate(cr):
+        k = int(rank[i])
+        rows.append((arc_of(c["over"]["s"]), (k - 1) % n, k, c["sign"]))
+    for m, t in enumerate(roots):
+        M = np.zeros((n, n), complex)
+        for r, (o, inc, out, sg) in enumerate(rows):
+            M[r, o] += 1 - t
+            if sg > 0:
+                M[r, inc] += t
+                M[r, out] += -1
+            else:
+                M[r, inc] += -1
+                M[r, out] += t
+        vals[m] = np.linalg.det(M[:-1, :-1])
+    coef = np.fft.fft(vals) / N  # coef[k] multiplies t^k
+    real = np.round(coef.real).astype(int)
+    if np.max(np.abs(coef - real)) > 1e-6:
+        raise TopologyError("Alexander polynomial evaluation not integral")
+    nz = np.nonzero(real)[0]
+    if len(nz) == 0:
+        return (0,)
+    p = real[nz[0]: nz[-1] + 1]
+    if p.sum() < 0:
+        p = -p
+    return tuple(int(x) for x in p)
