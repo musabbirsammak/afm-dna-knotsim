@@ -194,3 +194,12 @@ def alexander_polynomial(crossings, comp_length, comp=0):
     if p.sum() < 0:
         p = -p
     return tuple(int(x) for x in p)
+
+
+def linking_number(crossings, a=0, b=1):
+    tot = 0
+    for c in crossings:
+        comps = {c["over"]["comp"], c["under"]["comp"]}
+        if comps == {a, b}:
+            tot += c["sign"]
+    return tot / 2.0
