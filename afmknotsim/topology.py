@@ -115,3 +115,26 @@ def assign_alternating(crossings, n_comp, first_over="a"):
     for k in range(len(crossings)):
         over[k] = "a" if state.get((k, "a"), True) else "b"
     return over
+
+def zcode_from_assignment(components, crossings, over_tags, half_window_max=12.0, frac=0.45):
+    """Build per-vertex z codes realising a given over/under assignment."""
+    n_comp = len(components)
+    zs = [np.zeros(len(P)) for P in components]
+    cums, totals = zip(*[cumulative_s(P) for P in components])
+    ev = _events(crossings, n_comp)
+    for c in range(n_comp):
+        e = ev[c]
+        if not e:
+            continue
+        S = np.array([x[0] for x in e])
+        L = totals[c]
+        n = len(e)
+        for i, (s, k, tag) in enumerate(e):
+            prev_gap = (s - S[i - 1]) % L if n > 1 else L
+            next_gap = (S[(i + 1) % n] - s) % L if n > 1 else L
+            w = min(half_window_max, frac * prev_gap, frac * next_gap)
+            sign = 1.0 if over_tags[k] == tag else -1.0
+            d = (cums[c] - s + L / 2) % L - L / 2
+            m = np.abs(d) <= w
+            zs[c][m] = sign
+    return zs
