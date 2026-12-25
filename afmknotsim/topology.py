@@ -203,3 +203,7 @@ def linking_number(crossings, a=0, b=1):
         if comps == {a, b}:
             tot += c["sign"]
     return tot / 2.0
+
+
+def writhe(crossings):
+    return int(sum(c["sign"] for c in crossings))
