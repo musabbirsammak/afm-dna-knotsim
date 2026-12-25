@@ -32,3 +32,39 @@ def _events(crossings, n_comp):
     for e in ev:
         e.sort()
     return ev
+
+
+def find_crossings(components, zcodes=None, tie_tol=0.5):
+    """Find all crossings of closed curves and (if z codes given) over/under.
+
+    Returns a list of crossing dicts:
+        id, p (x, y),
+        a / b      : {"comp", "seg", "t", "s"} for the two strands
+        over / under (only if zcodes given): "a" or "b" mapped into
+                     {"comp", "s", "tangent"} records
+        sign       : +1 / -1 (only if zcodes given)
+    """
+    raw = segment_intersections(components)
+    cums = [cumulative_s(P)[0] for P in components]
+    out = []
+    for k, r in enumerate(raw):
+        rec = {"id": k, "p": np.asarray(r["p"], float)}
+        for tag, c, i, t in (("a", r["ca"], r["ia"], r["ta"]), ("b", r["cb"], r["ib"], r["tb"])):
+            P = components[c]
+            j = (i + 1) % len(P)
+            seg = P[j] - P[i]
+            L = float(np.linalg.norm(seg))
+            rec[tag] = {"comp": c, "seg": i, "t": t, "s": float(cums[c][i] + t * L),
+                        "tangent": seg / max(L, 1e-12)}
+            if zcodes is not None:
+                z = zcodes[c]
+                rec[tag]["z"] = float((1 - t) * z[i] + t * z[j])
+        if zcodes is not None:
+            za, zb = rec["a"]["z"], rec["b"]["z"]
+            if abs(za - zb) < tie_tol:
+                raise TopologyError(f"ambiguous crossing at {rec['p']} (z {za:.2f} vs {zb:.2f})")
+            over, under = (rec["a"], rec["b"]) if za > zb else (rec["b"], rec["a"])
+            rec["over"], rec["under"] = over, under
+            rec["sign"] = crossing_sign(over["tangent"], under["tangent"])
+        out.append(rec)
+    return out
