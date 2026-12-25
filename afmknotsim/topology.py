@@ -67,3 +67,51 @@ def _events(crossings, n_comp):
     for e in ev:
         e.sort()
     return ev
+
+
+
+
+def assign_alternating(crossings, n_comp, first_over="a"):
+    """Alternating over/under for a planar shadow.
+
+    Returns, for each crossing, which strand tag ("a" or "b") is over.
+    Raises if the shadow does not admit a consistent alternating assignment
+    (cannot happen for connected planar curves, but checked anyway).
+    """
+    if not crossings:
+        return []
+    ev = _events(crossings, n_comp)
+    over = [None] * len(crossings)
+    # state[(k, tag)] = True if this passage is over
+    state = {}
+    # BFS over components through shared crossings
+    pending = [(0, first_over)]
+    done_comp = set()
+    while pending:
+        k, tag = pending.pop()
+        c0 = crossings[k][tag]["comp"]
+        if c0 in done_comp:
+            continue
+        e = ev[c0]
+        start = next(i for i, x in enumerate(e) if x[1] == k and x[2] == tag)
+        if (k, tag) not in state:
+            state[(k, tag)] = True
+        val = state[(k, tag)]
+        n = len(e)
+        for step in range(n):
+            s, kk, tt = e[(start + step) % n]
+            want = val if step % 2 == 0 else (not val)
+            if (kk, tt) in state and state[(kk, tt)] != want:
+                raise TopologyError("shadow does not alternate consistently")
+            state[(kk, tt)] = want
+            other = "b" if tt == "a" else "a"
+            if (kk, other) in state and state[(kk, other)] == want:
+                raise TopologyError("both strands over at a crossing")
+            state[(kk, other)] = not want
+            oc = crossings[kk][other]["comp"]
+            if oc not in done_comp and oc != c0:
+                pending.append((kk, other))
+        done_comp.add(c0)
+    for k in range(len(crossings)):
+        over[k] = "a" if state.get((k, "a"), True) else "b"
+    return over
