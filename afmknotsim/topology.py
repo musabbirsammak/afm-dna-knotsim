@@ -23,17 +23,6 @@ def crossing_sign(t_over, t_under):
     return 1 if c > 0 else -1
 
 
-def _events(crossings, n_comp):
-    """Per component, the sorted list of (s, crossing index, strand tag)."""
-    ev = [[] for _ in range(n_comp)]
-    for k, c in enumerate(crossings):
-        for tag in ("a", "b"):
-            ev[c[tag]["comp"]].append((c[tag]["s"], k, tag))
-    for e in ev:
-        e.sort()
-    return ev
-
-
 def find_crossings(components, zcodes=None, tie_tol=0.5):
     """Find all crossings of closed curves and (if z codes given) over/under.
 
@@ -68,3 +57,13 @@ def find_crossings(components, zcodes=None, tie_tol=0.5):
             rec["sign"] = crossing_sign(over["tangent"], under["tangent"])
         out.append(rec)
     return out
+
+def _events(crossings, n_comp):
+    """Per component, the sorted list of (s, crossing index, strand tag)."""
+    ev = [[] for _ in range(n_comp)]
+    for k, c in enumerate(crossings):
+        for tag in ("a", "b"):
+            ev[c[tag]["comp"]].append((c[tag]["s"], k, tag))
+    for e in ev:
+        e.sort()
+    return ev
