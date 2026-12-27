@@ -60,3 +60,9 @@ KNOTS = {
 
 
 DEFAULT_SET = ["0_1", "0_1sc", "3_1", "4_1", "5_1", "5_2", "6_1", "7_1", "4^2_1"]
+
+
+def get_knot(name: str) -> KnotSpec:
+    if name not in KNOTS:
+        raise KeyError(f"unknown knot type {name!r}; choose from {sorted(KNOTS)}")
+    return KNOTS[name]
