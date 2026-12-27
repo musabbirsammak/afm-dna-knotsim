@@ -19,3 +19,22 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 BP_TO_NM = 0.34
+
+
+dataclass(frozen=True)
+class KnotSpec:
+    name: str
+    template: str
+    params: dict
+    bp: tuple
+    n_components: int
+    alexander: tuple = (1,)
+    linking: float = 0.0
+    chirality: int = 0
+    min_crossings: int = 0
+    in_dataset: bool = False
+    note: str = ""
+
+    @property
+    def lengths_nm(self):
+        return tuple(b * BP_TO_NM for b in self.bp)
