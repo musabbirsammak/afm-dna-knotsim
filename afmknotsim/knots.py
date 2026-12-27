@@ -57,3 +57,6 @@ KNOTS = {
     "4^2_1": KnotSpec("4^2_1", "torus2", {"n": 4}, (1253, 398), 2, (1,), 2, +1, 4, True,
                       "right-handed 4-node catenane, p4CAT"),
 }
+
+
+DEFAULT_SET = ["0_1", "0_1sc", "3_1", "4_1", "5_1", "5_2", "6_1", "7_1", "4^2_1"]
